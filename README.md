@@ -69,7 +69,6 @@
 - [Run it locally](#run-it-locally)
 - [Documentation](#documentation)
 - [Media and Project Links](#media-and-project-links)
-- [AI Assistance Disclosure](#ai-assistance-disclosure)
 - [Author](#author)
 - [License](#license)
 
@@ -297,10 +296,6 @@ Runbooks below describe the hosted hackathon version.
 - [Mera One Passkey Many Keys video on YouTube](https://youtu.be/QBSAL81CiLw)
 - [Mera UX video on YouTube](https://youtu.be/OqeQhc2Jk20)
 - [Technical demo on YouTube](https://youtu.be/-3w3MaVMfJI)
-
-## AI Assistance Disclosure
-
-AI coding assistants were used during development for implementation suggestions, debugging, refactoring, test support and documentation. The project architecture, product decisions, integration, deployment and final verification were directed and reviewed by Vaibhav. AI-generated output was edited, integrated and tested by the author.
 
 ## Author
 
