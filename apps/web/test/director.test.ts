@@ -152,8 +152,17 @@ test("losing WebGL mid-dive drops the transition with the scene", () => {
   const s = useDirector.getState();
   assert.equal(s.flat, true);
   assert.equal(s.transition, null);
+  // the route is already on the room, so that is where the flat product lands
+  assert.deepEqual([s.chapter, s.eventAddress], ["venue", CLUB]);
   mock.timers.tick(DIVE_MS + 100);
-  assert.equal(useDirector.getState().chapter, "city");
+  assert.equal(useDirector.getState().transition, null);
+});
+
+test("a room loaded directly without WebGL is still the room on screen", () => {
+  useDirector.getState().showVenue(CLUB);
+  useDirector.getState().goFlat(); // the scene fails while the cut into the room is pending
+  const s = useDirector.getState();
+  assert.deepEqual([s.chapter, s.eventAddress, s.curtain, s.warm], ["venue", CLUB, false, true]);
 });
 
 test("a room loaded directly, or before the city has settled, cuts instead of diving", () => {
