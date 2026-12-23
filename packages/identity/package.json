@@ -30,6 +30,10 @@
       "types": "./dist/vault.d.ts",
       "default": "./dist/vault.js"
     },
+    "./passport": {
+      "types": "./dist/passport.d.ts",
+      "default": "./dist/passport.js"
+    },
     "./errors": {
       "types": "./dist/errors.d.ts",
       "default": "./dist/errors.js"

@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import type { Address, Hex } from "viem";
+import { DEMO_CHAIN_ID, MONAD_EXPLORER } from "../demo/constants";
 import { api } from "../lib/api";
 
 export interface TierInfo {
@@ -29,11 +30,7 @@ export interface EventInfo {
 
 export interface AppConfig {
   chainId: number;
-  rpcUrl: string;
-  /** Read-only fallbacks the browser tries when `rpcUrl` errors (relayer `PUBLIC_RPC_FALLBACK_URLS`). */
-  rpcFallbackUrls: string[];
-  /** Provider label derived from `rpcUrl`'s hostname (`alchemy`, `monad`, `local`), for the "under the hood" copy. */
-  rpcProvider: string;
+  /** Block explorer for transactions; the demo chain has none, so hashes are shown without a link. */
   explorer: string | null;
   /** Deployment label from the relayer (`ENVIRONMENT_LABEL`, e.g. `staging`); null on the real thing. */
   environmentLabel: string | null;
@@ -79,13 +76,14 @@ export function explorerTx(config: AppConfig, hash: string): string | null {
   return config.explorer ? `${config.explorer.replace(/\/$/, "")}/tx/${hash}` : null;
 }
 
-export function explorerAddress(config: AppConfig, address: string): string | null {
-  return config.explorer ? `${config.explorer.replace(/\/$/, "")}/address/${address}` : null;
+/** The contracts sit at the same addresses on Monad testnet, where they were deployed and verified. */
+export function monadAddress(address: string): string {
+  return `${MONAD_EXPLORER}/address/${address}`;
 }
 
 export function chainName(chainId: number): string {
+  if (chainId === DEMO_CHAIN_ID) return "Demo chain";
   if (chainId === 10143) return "Monad Testnet";
   if (chainId === 143) return "Monad";
-  if (chainId === 31337) return "Local Anvil";
   return `Chain ${chainId}`;
 }

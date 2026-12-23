@@ -1,8 +1,8 @@
 // Procedural venues. A layout maps every seat id an event sells to a place in the room, so the picker,
 // the ticket ("your view") and the gate all share one geometry. Two authored houses match the demo events
 // by their on-chain `venue` id; anything else gets a clean fan-shaped generic room sized from its tiers.
-import { keccak256, stringToBytes } from "viem";
 import type { EventInfo, TierInfo } from "../chain/config";
+import { VENUE_IDS } from "./venue-ids.ts";
 
 export type VenueKind = "club" | "theatre" | "generic";
 
@@ -55,10 +55,7 @@ export interface VenueLayout {
   camera: { overview: Waypoint; entrance: Waypoint; stageFocus: Vec3 };
 }
 
-export const VENUE_IDS = {
-  club: keccak256(stringToBytes("venue:metropolis-club:v1")),
-  theatre: keccak256(stringToBytes("venue:metropolis-theatre:v1")),
-} as const;
+export { VENUE_IDS };
 
 export function venueKind(event: Pick<EventInfo, "venue" | "tiers">): VenueKind {
   const v = event.venue.toLowerCase();

@@ -1,16 +1,15 @@
 import { useState } from "react";
 import type { AppConfig } from "../../chain/config";
-import { liveEnabled } from "../../live/client";
 import { useNow, usePassportHistory } from "../../live/hooks";
 import { num } from "../../live/model";
 import { Kicker, Spinner, Stat } from "../primitives";
 import { FeedRow } from "./Feed";
-import { LiveChip, LiveFail, LiveOff } from "./LiveChip";
+import { LiveChip, LiveFail } from "./LiveChip";
 
 const FIRST_PAGE = 8;
 
 /**
- * The public half of the passport: what this passkey's account has done on chain, from the indexer. The
+ * The public half of the passport: what this passkey's account has done on chain. The
  * private half (names, notes) never leaves the vault — this block is exactly what anyone could see.
  */
 export function PassportHistory({
@@ -26,15 +25,13 @@ export function PassportHistory({
         <div>
           <Kicker>Attendance record</Kicker>
           <div className="mono mt-0.5 text-[11px] text-muted">
-            public · read from the indexer, not the vault
+            public · read from the chain, not the vault
           </div>
         </div>
-        <LiveChip chainId={config?.chainId} />
+        <LiveChip />
       </div>
       <div className="mt-2">
-        {!liveEnabled ? (
-          <LiveOff what="History" />
-        ) : !address ? (
+        {!address ? (
           <div className="text-sm text-muted">Sign in to see what this passkey has done on chain.</div>
         ) : config ? (
           <HistoryBody config={config} address={address} />
@@ -47,13 +44,13 @@ export function PassportHistory({
 }
 
 function HistoryBody({ config, address }: { config: AppConfig; address: string }) {
-  const history = usePassportHistory(config.chainId, address);
+  const history = usePassportHistory(address);
   const now = useNow();
   const [all, setAll] = useState(false);
   if (history.isPending) {
     return (
       <div className="flex items-center gap-2 text-xs text-muted">
-        <Spinner /> Reading the indexer…
+        <Spinner /> Reading the record…
       </div>
     );
   }

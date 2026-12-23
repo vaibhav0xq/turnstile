@@ -2,8 +2,7 @@ import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig, loadEnv, type Plugin } from "vite";
 
-// The relayer runs on :8787 in development; the app talks to it through same-origin /api.
-// Production must use Vercel's /api rewrite, not a separate browser-facing API origin.
+// Static site: the chain, relayer API and history all run in the page (src/demo), so there is nothing to proxy.
 //
 // Behind a proxied preview (Replit, tunnels) the dev server is reached under another host name:
 // set VITE_ALLOWED_HOSTS=all, or to a comma-separated list of host names, to let those through.
@@ -21,9 +20,6 @@ const allowedHosts =
  */
 function siteOrigin(mode: string): string {
   const publicEnv = loadEnv(mode, process.cwd(), "VITE_");
-  if (mode === "production" && publicEnv["VITE_API_URL"]?.trim()) {
-    throw new Error("Production builds must use the same-origin /api rewrite; leave VITE_API_URL unset");
-  }
   const raw = publicEnv["VITE_SITE_URL"]?.trim() ?? "";
   if (!raw) {
     if (process.env["VERCEL"]) throw new Error("Vercel builds require VITE_SITE_URL for the approved domain");
@@ -49,12 +45,9 @@ function siteOrigin(mode: string): string {
 
 /**
  * One canonical host, enforced by the page itself. Passkeys are scoped to the host, so an app reachable as
- * both `<apex>` and `www.<apex>` would grow two passkey populations. The relayer redirects `www` for `/api/*`
- * (`apps/relayer/src/canonical-host.ts`), but on the published origin page routes are served by the
- * platform's static hosting and never reach it — so the first bytes of the page send `www` to the apex,
- * before any stylesheet, module or credential. Only `www.<apex>` is an alias here (the relayer's
- * `REDIRECT_HOSTS` extras are API-only); every other host — localhost, the dev origin, the platform
- * hostname — is left alone. `pnpm preflight` looks for the `data-canonical-host` marker on `www`.
+ * both `<apex>` and `www.<apex>` would grow two passkey populations. The first bytes of the page send `www`
+ * to the apex, before any stylesheet, module or credential. Every other host — localhost, a preview — is
+ * left alone.
  */
 function canonicalHostScript(site: string): string {
   const apex = new URL(site).hostname.toLowerCase();
@@ -134,13 +127,8 @@ function scenePreload(): Plugin {
 
 export default defineConfig(({ mode }) => ({
   plugins: [react(), tailwindcss(), siteMeta(siteOrigin(mode)), scenePreload()],
-  server: {
-    ...allowedHosts,
-    proxy: { "/api": { target: process.env["RELAYER_URL"] ?? "http://127.0.0.1:8787", changeOrigin: true } },
-  },
-  preview: {
-    proxy: { "/api": { target: process.env["RELAYER_URL"] ?? "http://127.0.0.1:8787", changeOrigin: true } },
-  },
+  server: { ...allowedHosts },
+  worker: { format: "es" },
   optimizeDeps: {
     // Keep the dev pre-bundle small enough for low-memory machines (1 CPU / 1.5 GB sandboxes):
     // these are pure ESM and are served straight from node_modules in development.

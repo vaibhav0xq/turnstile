@@ -29,5 +29,6 @@ export function UnknownRoute({ title, detail }: { title: string; detail: string 
 
 export const unknownEvent = {
   title: "No event at this address",
-  detail: "Nothing the relayer knows lives at this address on this chain. It may belong to another network.",
+  detail:
+    "No night lives at this address on the demo chain. If you published it, it may have been in another browser.",
 };

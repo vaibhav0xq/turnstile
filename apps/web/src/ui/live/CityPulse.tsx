@@ -1,6 +1,5 @@
 import { Link } from "react-router";
 import type { AppConfig } from "../../chain/config";
-import { liveEnabled } from "../../live/client";
 import { useCityPulse, useNow } from "../../live/hooks";
 import { big, num, timeAgo } from "../../live/model";
 import { Kicker } from "../primitives";
@@ -8,14 +7,12 @@ import { FeedRow, mon } from "./Feed";
 import { LiveChip } from "./LiveChip";
 
 /**
- * The landing's pulse: the whole city's numbers and the last few things that happened, straight from the
- * indexer. Hidden when the deployment has no indexer — the landing is not the place for an "unavailable" note.
+ * The city's pulse: its numbers and the last few things that happened, from the contracts' own events.
  */
 export function CityPulse({ config }: { config: AppConfig | undefined }) {
-  const addresses = config?.events.map((e) => e.address) ?? [];
-  const pulse = useCityPulse(config?.chainId, addresses);
+  const pulse = useCityPulse();
   const now = useNow();
-  if (!liveEnabled || !config) return null;
+  if (!config) return null;
   if (pulse.isError) {
     return (
       <div
@@ -25,18 +22,18 @@ export function CityPulse({ config }: { config: AppConfig | undefined }) {
         <Link to="/pulse" className="text-xs text-muted hover:text-paper">
           City pulse →
         </Link>
-        <LiveChip chainId={config.chainId} />
+        <LiveChip />
       </div>
     );
   }
   const stats = pulse.data?.Stats[0];
-  if (!stats) return null; // still loading, or a chain the indexer has not seen: nothing to claim yet
+  if (!stats) return null; // still loading
   const lastAt = num(stats.lastActivityAt);
   return (
     <div className="glass rounded-2xl px-4 py-3" data-testid="city-pulse">
       <div className="flex items-center justify-between gap-2">
         <Kicker>City pulse</Kicker>
-        <LiveChip chainId={config.chainId} />
+        <LiveChip />
       </div>
       <div className="mono mt-1.5 flex flex-wrap gap-x-3 gap-y-0.5 text-xs">
         <span>

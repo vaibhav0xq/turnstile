@@ -1,11 +1,10 @@
 import { useState } from "react";
 import type { AppConfig, EventInfo } from "../../chain/config";
-import { liveEnabled } from "../../live/client";
 import { useNow, useTicketProvenance } from "../../live/hooks";
 import { summariseProvenance, timeAgo } from "../../live/model";
 import { Spinner } from "../primitives";
 import { FeedRow } from "./Feed";
-import { LiveChip, LiveFail, LiveOff } from "./LiveChip";
+import { LiveChip, LiveFail } from "./LiveChip";
 
 /**
  * A seat's public history: minted, bound, listed, handed over, walked in — oldest first, every line a
@@ -22,16 +21,9 @@ export function Provenance({
   tokenId: number;
   viewer: string | null;
 }) {
-  const provenance = useTicketProvenance(config.chainId, event.address, tokenId);
+  const provenance = useTicketProvenance(event.address, tokenId);
   const now = useNow();
   const [open, setOpen] = useState(false);
-  if (!liveEnabled) {
-    return (
-      <div className="border-line border-t px-5 py-3">
-        <LiveOff what="Provenance" />
-      </div>
-    );
-  }
   return (
     <div className="border-line border-t px-5 py-3" data-testid="provenance">
       {provenance.isPending ? (
@@ -44,7 +36,7 @@ export function Provenance({
         <>
           <div className="mb-1.5 flex items-center justify-between gap-2">
             <div className="mono text-[10px] uppercase tracking-[0.16em] text-muted">Seat history</div>
-            <LiveChip chainId={config.chainId} />
+            <LiveChip />
           </div>
           {provenance.data.Activity.length === 0 ? (
             <div className="text-xs text-muted" data-testid="provenance-empty">

@@ -55,7 +55,7 @@ export function Me({ config }: { config: AppConfig | undefined }) {
   const tickets = useQueries({
     queries: (config?.events ?? []).map((event) => ({
       queryKey: seatMapQueryKey(event.address),
-      queryFn: () => (config ? fetchSeatMap(config, event) : Promise.reject(new Error("no config"))),
+      queryFn: () => fetchSeatMap(event),
       enabled: Boolean(config && address),
       staleTime: 5_000,
     })),
@@ -128,8 +128,8 @@ export function Me({ config }: { config: AppConfig | undefined }) {
         </div>
         <p className="mt-2 text-[11px] text-muted" data-testid="recovery-note">
           {knownCredentialId
-            ? "Forget this device clears the account details stored here. The passkey stays with your passkey provider. Signing in again restores the same account, seats and vault."
-            : "Already have a Turnstile passkey? Sign in restores the same account, seats and vault on this device. Nothing else needs to be kept."}
+            ? "Forget this device clears the account details stored here. The passkey stays with your passkey provider. Signing in again on this browser restores the same account, seats and vault."
+            : "Already have a Turnstile passkey? Sign in restores the same account. Demo seats and notes stay in the browser that made them."}
         </p>
 
         <details
@@ -177,7 +177,7 @@ export function Me({ config }: { config: AppConfig | undefined }) {
               <Kicker>Private vault</Kicker>
               <div className="mono mt-0.5 text-[11px] text-muted">
                 {vaultOpen
-                  ? `open · ${passport.syncedAt ? `synced ${new Date(passport.syncedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}` : "nothing stored yet"}`
+                  ? `open · ${passport.syncedAt ? `saved ${new Date(passport.syncedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}` : "nothing stored yet"}`
                   : "locked · AES-256-GCM under your passkey's vault key"}
               </div>
             </div>
@@ -227,7 +227,7 @@ export function Me({ config }: { config: AppConfig | undefined }) {
             </div>
           ) : (
             <p className="mt-2 text-xs text-muted">
-              Passkey-encrypted notes. The relayer stores ciphertext it cannot read.
+              Passkey-encrypted notes. Only ciphertext is stored, in this browser.
             </p>
           )}
           {passport.error ? (

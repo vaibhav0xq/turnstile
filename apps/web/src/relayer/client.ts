@@ -1,7 +1,7 @@
-// Talks to apps/relayer: sponsored (ERC-2771) calls, the gate, and the testnet drip.
+// Sponsored (ERC-2771) calls, the gate and the drip: apps/relayer's API, answered by the demo chain.
 import { erc2771ForwarderAbi, turnstileEventAbi } from "@turnstile/contracts/abi";
-import { type Address, createWalletClient, encodeFunctionData, type Hex, http, parseEventLogs } from "viem";
-import { chainFor, publicClientFor } from "../chain/client";
+import { type Address, createWalletClient, encodeFunctionData, type Hex, parseEventLogs } from "viem";
+import { publicClient as client, demoChain, demoTransport } from "../chain/client";
 import type { AppConfig, EventInfo } from "../chain/config";
 import type { FanSession } from "../identity/store";
 import { ApiError, api } from "../lib/api";
@@ -33,7 +33,6 @@ let domainCache: { key: string; name: string; version: string } | null = null;
 async function forwarderDomain(config: AppConfig) {
   const key = `${config.chainId}:${config.forwarder}`;
   if (domainCache?.key === key) return domainCache;
-  const client = publicClientFor(config);
   const [, name, version] = await client.readContract({
     address: config.forwarder,
     abi: erc2771ForwarderAbi,
@@ -51,7 +50,6 @@ export async function relay(
   kind: RelayKind,
   data: Hex,
 ): Promise<RelayReceipt> {
-  const client = publicClientFor(config);
   const [nonce, domain] = await Promise.all([
     client.readContract({
       address: config.forwarder,
@@ -84,7 +82,7 @@ export async function relay(
   });
   return api<RelayReceipt>("/api/relay", {
     method: "POST",
-    body: JSON.stringify({
+    body: {
       request: {
         from: message.from,
         to: message.to,
@@ -95,7 +93,7 @@ export async function relay(
         data,
         signature,
       },
-    }),
+    },
   });
 }
 
@@ -130,16 +128,13 @@ export function delistData(tokenId: number): Hex {
 
 /** Paid seats: the fan's own account pays, straight to the chain (the relayer never fronts MON). */
 export async function buyDirect(
-  config: AppConfig,
   fan: FanSession,
   event: EventInfo,
   seatId: number,
   priceWei: bigint,
 ): Promise<RelayReceipt> {
   const started = performance.now();
-  const chain = chainFor(config);
-  const wallet = createWalletClient({ account: fan.account, chain, transport: http(config.rpcUrl) });
-  const client = publicClientFor(config);
+  const wallet = createWalletClient({ account: fan.account, chain: demoChain, transport: demoTransport });
   const hash = await wallet.writeContract({
     address: event.address,
     abi: turnstileEventAbi,
@@ -159,16 +154,13 @@ export async function buyDirect(
 }
 
 export async function buyListingDirect(
-  config: AppConfig,
   fan: FanSession,
   event: EventInfo,
   tokenId: number,
   priceWei: bigint,
 ): Promise<RelayReceipt> {
   const started = performance.now();
-  const chain = chainFor(config);
-  const wallet = createWalletClient({ account: fan.account, chain, transport: http(config.rpcUrl) });
-  const client = publicClientFor(config);
+  const wallet = createWalletClient({ account: fan.account, chain: demoChain, transport: demoTransport });
   const hash = await wallet.writeContract({
     address: event.address,
     abi: turnstileEventAbi,
@@ -187,16 +179,15 @@ export async function buyListingDirect(
   };
 }
 
-export async function mintedTokenId(config: AppConfig, hash: Hex): Promise<number | null> {
-  const client = publicClientFor(config);
+export async function mintedTokenId(hash: Hex): Promise<number | null> {
   const receipt = await client.getTransactionReceipt({ hash });
   const logs = parseEventLogs({ abi: turnstileEventAbi, eventName: "TicketMinted", logs: receipt.logs });
   const first = logs[0];
   return first ? Number(first.args.tokenId) : null;
 }
 
-export async function balanceOf(config: AppConfig, address: Address): Promise<bigint> {
-  return publicClientFor(config).getBalance({ address });
+export async function balanceOf(address: Address): Promise<bigint> {
+  return client.getBalance({ address });
 }
 
 export interface DripResult {
@@ -205,7 +196,7 @@ export interface DripResult {
 }
 
 export function drip(to: Address): Promise<DripResult> {
-  return api<DripResult>("/api/drip", { method: "POST", body: JSON.stringify({ to }) });
+  return api<DripResult>("/api/drip", { method: "POST", body: { to } });
 }
 
 export interface GateResult {
@@ -229,15 +220,11 @@ export function gateLookup(code: string): Promise<GateResult> {
   return api<GateResult>(`/api/gate/lookup?code=${encodeURIComponent(code)}`);
 }
 
-export function gateCheckIn(code: string, token?: string): Promise<GateResult> {
-  return api<GateResult>("/api/gate/check-in", {
-    method: "POST",
-    body: JSON.stringify({ code }),
-    ...(token ? { headers: { authorization: `Bearer ${token}` } } : {}),
-  });
+export function gateCheckIn(code: string): Promise<GateResult> {
+  return api<GateResult>("/api/gate/check-in", { method: "POST", body: { code } });
 }
 
-// The private passport (identity SPEC §4.6): ciphertext parked with the relayer, written with the account key.
+// The private passport (identity SPEC §4.6): ciphertext kept in this browser, written with the account key.
 export interface PassportRecord {
   blob: string;
   issuedAt: number;
@@ -257,5 +244,5 @@ export function putPassport(
   address: Address,
   body: { blob: string; issuedAt: number; signature: Hex },
 ): Promise<{ ok: true; updatedAt: number; cleared: boolean }> {
-  return api(`/api/passport/${address}`, { method: "PUT", body: JSON.stringify(body) });
+  return api(`/api/passport/${address}`, { method: "PUT", body });
 }

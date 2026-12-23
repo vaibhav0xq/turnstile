@@ -1,8 +1,8 @@
-// Pure helpers for the Live layer (the Envio-indexed history). No DOM, no fetch — unit-tested.
+// Pure helpers for the Live layer (the history of contract events). No DOM, no fetch — unit-tested.
 
 export type ActivityKind = "MINT" | "BIND" | "UNBIND" | "LIST" | "DELIST" | "RESALE" | "CHECKIN";
 
-/** Hasura serialises the indexer's BigInt (numeric) columns as strings; small Ints arrive as numbers. */
+/** Wei amounts travel as decimal strings; counts and timestamps arrive as numbers. */
 export function big(value: string | number | bigint | null | undefined): bigint {
   if (value === null || value === undefined || value === "") return 0n;
   if (typeof value === "bigint") return value;
@@ -12,47 +12,6 @@ export function big(value: string | number | bigint | null | undefined): bigint 
 export function num(value: string | number | null | undefined): number {
   if (value === null || value === undefined || value === "") return 0;
   return typeof value === "number" ? value : Number(value);
-}
-
-export type FreshnessTone = "green" | "amber" | "red" | "muted";
-
-export interface Freshness {
-  tone: FreshnessTone;
-  label: string;
-  lag: number | null;
-}
-
-/** Monad's block cadence. The chip judges lag in seconds, so three blocks (≈1 s) never reads as "behind". */
-export const MONAD_BLOCK_MS = 400;
-/** Up to this much behind the relayer's head is "in sync": one poll's worth of ordinary indexing latency. */
-export const IN_SYNC_MS = 5_000;
-/** Beyond this the chip turns red: the indexer is stalled, not merely a few seconds behind. */
-export const BEHIND_MS = 60_000;
-
-/**
- * How far the indexer trails the chain the relayer sees. `head` comes from `/api/health` (the relayer's own
- * RPC); `indexed` is the indexer's latest processed block. Either may be unknown; say so instead of guessing.
- * The label names Envio: the chip is the one place every Live surface says where its rows come from. Tones
- * are set by time at `blockMs` per block; the label keeps the block count because that is what both sides
- * actually report.
- */
-export function freshness(indexed: bigint | null, head: bigint | null, blockMs = MONAD_BLOCK_MS): Freshness {
-  if (indexed === null) return { tone: "muted", label: "Envio · waiting", lag: null };
-  if (head === null) return { tone: "muted", label: `Envio · #${indexed}`, lag: null };
-  // the indexer can be a block ahead of the relayer's RPC node; that is sync, not negative lag
-  const lag = Math.max(0, Number(head - indexed));
-  const behindMs = lag * blockMs;
-  if (behindMs <= IN_SYNC_MS) return { tone: "green", label: "Envio · in sync", lag };
-  const label = `Envio · ${lag} blocks behind`;
-  return { tone: behindMs <= BEHIND_MS ? "amber" : "red", label, lag };
-}
-
-/** "≈ 1.2 s" / "≈ 48 s" / "≈ 3 min" — the lag in time, for the chip's hover text. */
-export function lagAsTime(lag: number, blockMs = MONAD_BLOCK_MS): string {
-  const s = (lag * blockMs) / 1000;
-  if (s < 10) return `≈ ${s.toFixed(1)} s`;
-  if (s < 120) return `≈ ${Math.round(s)} s`;
-  return `≈ ${Math.round(s / 60)} min`;
 }
 
 export const KIND_LABEL: Record<ActivityKind, string> = {

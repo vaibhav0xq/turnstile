@@ -149,7 +149,7 @@ export function TopBar({ config, onSignIn }: { config: AppConfig | undefined; on
             <>
               <Dot tone="cyan" />
               {shortAddress(fan.address)}
-              {devSeed ? <span className="text-muted">dev</span> : null}
+              {devSeed ? <span className="text-muted">demo key</span> : null}
             </>
           ) : knownAddress ? (
             <>
@@ -208,7 +208,7 @@ export function Readout({ config }: { config: AppConfig | undefined }) {
         <div className="chip mono text-muted">passkey {formatMs(lastCeremonyMs)}</div>
       ) : null}
       {config && !admitHash ? (
-        <div className="chip mono text-muted">{config.relayer ? "sponsored by relayer" : ""}</div>
+        <div className="chip mono text-muted">{config.relayer ? "gas sponsored" : ""}</div>
       ) : null}
       {admitHash ? (
         <div className="chip mono text-muted" data-testid="readout-admit">
@@ -257,15 +257,25 @@ function Typed({ text, href }: { text: string; href: string | null }) {
 export function ErrorToast() {
   const error = useIdentity((s) => s.error);
   const clear = useIdentity((s) => s.clearError);
+  const demoKey = useIdentity((s) => s.continueWithDemoKey);
   if (!error) return null;
   return (
-    <div className="fixed inset-x-0 bottom-6 z-40 flex justify-center px-4">
-      <div className="glass fade-up flex max-w-md items-start gap-3 rounded-2xl px-4 py-3">
+    <div className="pointer-events-none fixed inset-x-0 bottom-6 z-40 flex justify-center px-4 sm:justify-end sm:px-6">
+      <div className="glass fade-up pointer-events-auto flex max-w-md items-start gap-3 rounded-2xl px-4 py-3">
         <Dot tone="red" />
         <div className="flex-1">
           <div className="text-sm">{error.title}</div>
           <div className="text-xs text-muted">{error.hint}</div>
           <Kicker className="mt-1">{error.code}</Kicker>
+          {/* Not every browser can derive keys from a passkey; the showcase should not end there. */}
+          <button
+            type="button"
+            className="chip mono mt-2 hover:bg-ink-2"
+            onClick={() => void demoKey()}
+            data-testid="demo-key"
+          >
+            Continue with demo key
+          </button>
         </div>
         <button type="button" className="text-muted hover:text-paper" onClick={clear} aria-label="Dismiss">
           ×
@@ -281,7 +291,7 @@ export function ConnectionNotice({ error }: { error: Error | null }) {
     <div className="fixed inset-x-0 top-20 z-40 flex justify-center px-4">
       <div className="glass flex items-center gap-3 rounded-2xl px-4 py-3 text-sm">
         <Dot tone="red" />
-        Cannot reach the relayer. Is <span className="mono">apps/relayer</span> running?
+        Demo chain could not start in this browser. Reload to try again.
       </div>
     </div>
   );

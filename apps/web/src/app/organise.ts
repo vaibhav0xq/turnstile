@@ -9,14 +9,13 @@ import {
   ContractFunctionRevertedError,
   createWalletClient,
   type Hex,
-  http,
   parseEventLogs,
 } from "viem";
 import { create } from "zustand";
-import { chainFor, publicClientFor } from "../chain/client";
+import { publicClient as client, demoChain, demoTransport } from "../chain/client";
 import { type AppConfig, configQueryKey } from "../chain/config";
 import { useIdentity } from "../identity/store";
-import { API_URL, api } from "../lib/api";
+import { api } from "../lib/api";
 import { balanceOf, drip } from "../relayer/client";
 import { VENUE_IDS } from "../venues/layout";
 import { explain } from "./checkout";
@@ -61,8 +60,7 @@ export const useOrganise = create<OrganiseState>()((set) => ({
     set({ step: "identity", error: null, hash: null, created: null });
     try {
       const organiser = await useIdentity.getState().ensureFan();
-      const client = publicClientFor(config);
-      const apiOrigin = API_URL || window.location.origin;
+      const apiOrigin = window.location.origin;
 
       // The factory hands out sequential ids, so the metadata prefix can name the event before it exists.
       const count = await client.readContract({
@@ -96,14 +94,14 @@ export const useOrganise = create<OrganiseState>()((set) => ({
       }
       const gasPrice = await client.getGasPrice();
       const needed = (gas * gasPrice * 13n) / 10n;
-      let balance = await balanceOf(config, organiser.address);
+      let balance = await balanceOf(organiser.address);
       if (balance < needed) {
         if (!config.drip.enabled) throw { code: "INSUFFICIENT_FUNDS_CREATE", message: "" };
         set({ step: "funding" });
         await drip(organiser.address);
         for (let i = 0; i < 20 && balance < needed; i++) {
           await new Promise((r) => setTimeout(r, 600));
-          balance = await balanceOf(config, organiser.address);
+          balance = await balanceOf(organiser.address);
         }
         if (balance < needed) throw { code: "INSUFFICIENT_FUNDS_CREATE", message: "" };
       }
@@ -111,8 +109,8 @@ export const useOrganise = create<OrganiseState>()((set) => ({
       set({ step: "creating" });
       const wallet = createWalletClient({
         account: organiser.account,
-        chain: chainFor(config),
-        transport: http(config.rpcUrl),
+        chain: demoChain,
+        transport: demoTransport,
       });
       // Monad blocks are 0.4 s and the RPC is a pool of nodes: right after the top-up one node answers
       // the balance read while another, a block behind, rejects the send as unfunded. Keep sending for a
@@ -178,12 +176,12 @@ export const useOrganise = create<OrganiseState>()((set) => ({
         }
       }
 
-      // Skip the relayer's 15 s event cache so the new beacon lights up immediately; if that read fails the
-      // regular refetch picks the event up within the cache window.
+      // Read the registry again so the new beacon lights up immediately; if that read fails the regular refetch
+      // picks the event up.
       try {
         await queryClient.fetchQuery({
           queryKey: configQueryKey,
-          queryFn: () => api<AppConfig>("/api/config?fresh=1"),
+          queryFn: () => api<AppConfig>("/api/config"),
           staleTime: 0,
         });
       } catch {

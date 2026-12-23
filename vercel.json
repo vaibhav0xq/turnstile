@@ -12,16 +12,5 @@
       "permanent": true
     }
   ],
-  "rewrites": [
-    {
-      "source": "/api/:path*",
-      "has": [{ "type": "host", "value": { "eq": "turnstile.work" } }],
-      "destination": "https://api.turnstile.work/api/:path*"
-    },
-    {
-      "source": "/:path*",
-      "has": [{ "type": "host", "value": { "eq": "turnstile.work" } }],
-      "destination": "/index.html"
-    }
-  ]
+  "rewrites": [{ "source": "/((?!api/|assets/).*)", "destination": "/index.html" }]
 }
