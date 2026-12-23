@@ -29,7 +29,7 @@ const height = Number(opt("--height", "800"));
 const prefix = opt("--name", "judge");
 const noShots = args.includes("--no-shots");
 
-const base = opt("--base", process.env["BASE_URL"] ?? "http://127.0.0.1:4174");
+const base = opt("--base", process.env["BASE_URL"] ?? "http://127.0.0.1:5173");
 const out = path.resolve(import.meta.dirname, "..", "shots");
 fs.mkdirSync(out, { recursive: true });
 

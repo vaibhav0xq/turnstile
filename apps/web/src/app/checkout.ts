@@ -77,8 +77,6 @@ export function explain(error: unknown): { code: string; message: string } {
     const e = error as { code: string; message?: string };
     return { code: e.code, message: friendly(e.code, e.message ?? e.code) };
   }
-  // `fetch` rejects with a bare TypeError when the relayer is unreachable.
-  if (error instanceof TypeError) return { code: "NETWORK", message: friendly("NETWORK", error.message) };
   const message = error instanceof Error ? error.message : String(error);
   return { code: "UNKNOWN", message: friendly("UNKNOWN", message) };
 }
@@ -123,32 +121,15 @@ function friendly(code: string, fallback: string): string {
     case "InvalidTiers":
       return "The tiers were rejected on-chain: every tier needs seats and they must not overlap.";
     case "INSUFFICIENT_FUNDS_CREATE":
-      return "Your account needs a little MON to publish an event (the testnet drip is off here).";
-    // Relayer / network failures. Nothing is charged until the transaction lands, so "try again" is safe.
-    case "NETWORK":
-    case "TypeError":
-    case "HttpRequestError":
-      return "Could not reach the relayer. Check your connection and try again. Nothing was charged.";
-    case "RATE_LIMITED":
-    case "BUSY":
-      return "The relayer is busy right now. Wait a few seconds and try again.";
-    // Spend safety (relayer spend-guard): these clear on their own or need the operator, not a retry.
-    case "SPONSOR_PAUSED":
-      return "Sponsored transactions are paused while the relayer wallet is topped up. Try again later.";
-    case "BUDGET_EXHAUSTED":
-      return "The relayer has hit its sponsorship budget for now. Try again in a while.";
-    case "QUOTA_EXCEEDED":
-      return "This account has used its sponsored actions for today.";
-    case "INTERNAL_ERROR":
-      return "The relayer hit an error. Try again in a moment; if it keeps happening the chain may be congested.";
+      return "Your account needs a little MON to publish an event.";
     case "WaitForTransactionReceiptTimeoutError":
     case "TimeoutError":
-      return "The chain is slow to confirm. Wait before retrying because your seat may still confirm.";
+      return "No confirmation yet. Wait before retrying because your seat may still confirm.";
     case "BAD_FORWARD_REQUEST":
     case "BAD_DEADLINE":
       return "The signed request went stale before it was relayed. Try again.";
     case "UNKNOWN_EVENT":
-      return "The relayer doesn't know this event yet. Refresh in a moment.";
+      return "That night is not on the demo chain. Refresh and pick another.";
     default:
       return fallback;
   }
@@ -216,28 +197,28 @@ export const useCheckout = create<CheckoutState>()((set, get) => ({
             ? await relay(config, fan, event, "buy", buyData(seatId))
             : await relay(config, fan, event, "buyListing", buyListingData(seatId));
       } else {
-        // Paid seat: the fan's own account pays. On testnet the relayer tops up brand-new accounts.
+        // Paid seat: the fan's own account pays. The drip tops up an account that runs short.
         const needed = price + 200_000n * 120_000_000_000n; // price + generous gas at Monad testnet prices
-        let balance = await balanceOf(config, fan.address);
+        let balance = await balanceOf(fan.address);
         if (balance < needed) {
           if (!config.drip.enabled) throw { code: "INSUFFICIENT_FUNDS", message: "" };
           set({ step: "funding" });
           await drip(fan.address);
           for (let i = 0; i < 20 && balance < needed; i++) {
             await new Promise((r) => setTimeout(r, 600));
-            balance = await balanceOf(config, fan.address);
+            balance = await balanceOf(fan.address);
           }
           if (balance < needed) throw { code: "INSUFFICIENT_FUNDS", message: "" };
         }
         set({ step: "buying" });
         receipt =
           resale !== null
-            ? await buyListingDirect(config, fan, event, seatId, price)
-            : await buyDirect(config, fan, event, seatId, price);
+            ? await buyListingDirect(fan, event, seatId, price)
+            : await buyDirect(fan, event, seatId, price);
       }
       if (receipt.status !== "success")
         throw { code: "REVERTED", message: "The purchase reverted on-chain." };
-      const tokenId = (await mintedTokenId(config, receipt.hash)) ?? seatId;
+      const tokenId = (await mintedTokenId(receipt.hash)) ?? seatId;
       useTelemetry.getState().confirmed();
       set({ buyHash: receipt.hash, buyBlock: receipt.blockNumber, buyMs: receipt.ms, tokenId });
       void queryClient.invalidateQueries({ queryKey: seatMapQueryKey(event.address) });

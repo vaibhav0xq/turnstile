@@ -3,7 +3,7 @@
 //
 //   node scripts/shoot.mjs /            → shots/root.png
 //   node scripts/shoot.mjs /e/0xabc… --wait 9000 --name event
-//   BASE_URL=http://127.0.0.1:4174 CHROMIUM=/path/to/chromium node scripts/shoot.mjs / /me
+//   BASE_URL=http://127.0.0.1:5173 CHROMIUM=/path/to/chromium node scripts/shoot.mjs / /me
 //   node scripts/shoot.mjs / --tier high --wait 30000   → the composer on (bloom, grain), as a desktop GPU sees it
 import fs from "node:fs";
 import path from "node:path";
@@ -33,7 +33,7 @@ const dpr = Number(opt("--dpr", "1")); // device scale factor; < 1 renders a wid
 const tier = opt("--tier", undefined);
 const routes = args.length ? args : ["/"];
 
-const base = process.env["BASE_URL"] ?? "http://127.0.0.1:4174";
+const base = process.env["BASE_URL"] ?? "http://127.0.0.1:5173";
 const out = outDir ? path.resolve(outDir) : path.resolve(import.meta.dirname, "..", "shots");
 fs.mkdirSync(out, { recursive: true });
 

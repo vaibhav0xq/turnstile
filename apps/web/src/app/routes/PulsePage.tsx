@@ -5,7 +5,7 @@ import { useDirector } from "../../scene/director";
 import { Pulse } from "../../ui/live/Pulse";
 import { Kicker, Panel } from "../../ui/primitives";
 
-/** `/pulse`: the public, read-only view of what the indexer sees. No passkey involved. */
+/** `/pulse`: the public, read-only view of everything on the chain. No passkey involved. */
 export function PulsePage({ config }: { config: AppConfig | undefined }) {
   const showCity = useDirector((s) => s.showCity);
   useEffect(() => {
@@ -19,7 +19,7 @@ export function PulsePage({ config }: { config: AppConfig | undefined }) {
             <Kicker>Pulse</Kicker>
             <div className="display mt-1 text-3xl">What the chain is doing</div>
             <div className="mono mt-1 text-xs text-muted">
-              {config ? chainName(config.chainId) : "connecting…"} · indexed by Envio · public
+              {config ? chainName(config.chainId) : "connecting…"} · public
             </div>
           </div>
           <Link

@@ -60,7 +60,7 @@ export function SiteSections({ config }: { config: AppConfig | undefined }) {
         </div>
       </Section>
 
-      <Section id="hood" index={3} kicker="Under the hood" title="The live stack.">
+      <Section id="hood" index={3} kicker="Under the hood" title="How it runs.">
         <UnderTheHood config={config} />
       </Section>
 

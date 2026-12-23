@@ -20,7 +20,7 @@ interface CheckoutProps {
 
 const STEPS: Array<{ key: CheckoutStep; label: string; detail: string }> = [
   { key: "identity", label: "Passkey", detail: "Your passkey is the account." },
-  { key: "buying", label: "Seat", detail: "Minted to your account on Monad." },
+  { key: "buying", label: "Seat", detail: "Minted to your account." },
   { key: "binding", label: "Door key", detail: "Derived separately for this event." },
 ];
 
@@ -158,7 +158,7 @@ export function Checkout({ config, event, layout, seatMap }: CheckoutProps) {
                   ) : null}
                   {s.key === "identity" && step === "identity" ? (
                     <span className="ml-2 text-xs text-muted">
-                      {devSeed ? "dev identity" : "check your device"}
+                      {devSeed ? "demo key" : "check your device"}
                     </span>
                   ) : null}
                   {s.key === "buying" && step === "funding" ? (

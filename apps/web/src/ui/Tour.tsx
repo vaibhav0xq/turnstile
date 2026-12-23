@@ -16,7 +16,7 @@ const ROUTE = /^\/(e|t|gate)\/(0x[0-9a-fA-F]{40})(?:\/(\d+))?/;
 const COPY: Record<TourStep, { title: string; line: string }> = {
   city: {
     title: "The city",
-    line: "Every beacon is an event contract on Monad. Take the free one: no wallet, no app, one passkey.",
+    line: "Every beacon is an event contract. Take the free one: no wallet, no app, one passkey.",
   },
   pick: {
     title: "Pick a seat",

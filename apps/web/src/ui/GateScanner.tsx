@@ -73,7 +73,7 @@ export function GateScanner({
       const started = performance.now();
       let result: GateResult;
       try {
-        result = await gateCheckIn(code, token ?? undefined);
+        result = await gateCheckIn(code);
       } catch (error) {
         result =
           error instanceof ApiError
@@ -109,7 +109,7 @@ export function GateScanner({
         result.ok ? 2600 : 3600,
       );
     },
-    [phase.kind, onAdmitted, onToken, token],
+    [phase.kind, onAdmitted, onToken],
   );
 
   // Camera + detector loop.
@@ -345,7 +345,7 @@ function Verdict({ phase }: { phase: Phase }) {
     return (
       <div className="absolute inset-0 grid place-items-center bg-ink/70">
         <div className="flex items-center gap-3 text-sm">
-          <Spinner /> verifying on Monad…
+          <Spinner /> verifying…
         </div>
       </div>
     );

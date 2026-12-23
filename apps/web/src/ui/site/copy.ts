@@ -28,7 +28,7 @@ export const FRAMES: Frame[] = [
   {
     numeral: "II",
     title: "Your passkey is the account.",
-    body: "Free actions are relayed. Paid seats use your Monad account. No wallet or app.",
+    body: "Free actions are sponsored. Paid seats use your own account. No wallet or app.",
     still: { src: "/site/sign.jpg", alt: "The checkout panel: passkey, seat, door key, one button" },
   },
   {
@@ -71,7 +71,7 @@ export const ORGANISER_POINTS = [
   "Publish from a passkey. No wallet extension is required.",
   "Choose the club or theatre with its seats, rows and tiers.",
   "Set prices, capacity, the resale cap and your fee.",
-  "Use the gate key in any browser. Check-ins land on-chain.",
+  "Run the door from a browser. Check-ins land on-chain.",
   "Follow attendance, sales and resales on the live door board.",
 ];
 
@@ -82,12 +82,16 @@ export interface Faq {
 
 export const FAQ: Faq[] = [
   {
+    q: "Is this running on Monad?",
+    a: "It did during Monad Metropolis 2026. Contracts are still deployed and verified on Monad testnet. This showcase runs the same contracts inside your browser, so it works without servers. Opening crowd is seeded, everything you do is yours and stays on this device.",
+  },
+  {
     q: "Is this a wallet?",
     a: "No. Your passkey is the account. It controls the address holding each on-chain ticket without a wallet, app or seed phrase.",
   },
   {
     q: "What if I lose my phone?",
-    a: "A synced passkey restores the same account, seats and vault on another device. A device-bound passkey that was never synced is lost with that device.",
+    a: "Tickets follow the passkey, so a synced passkey brings back the same account and keys on another device. In this showcase demo seats and notes stay in the browser that made them.",
   },
   {
     q: "What happens if someone copies my QR?",
@@ -103,6 +107,6 @@ export const FAQ: Faq[] = [
   },
   {
     q: "Does it cost gas?",
-    a: "The relayer sponsors free seats, door keys, resale actions and check-ins. Paid seats cost their MON price plus transaction gas from your passkey account.",
+    a: "No real money moves here. Free seats, door keys, resale actions and check-ins are sponsored. Paid seats use demo MON, topped up for you.",
   },
 ];

@@ -29,7 +29,7 @@ const VENUES: Array<{ id: EventDraft["venue"]; label: string; hint: string }> = 
 const STEP_COPY: Record<string, string> = {
   identity: "Confirm with your passkey…",
   funding: "Topping up your account for gas…",
-  creating: "Publishing on Monad…",
+  creating: "Publishing…",
 };
 
 export function Organise({ config }: { config: AppConfig | undefined }) {
@@ -95,8 +95,7 @@ export function Organise({ config }: { config: AppConfig | undefined }) {
           <Kicker>Organiser</Kicker>
           <div className="display mt-1 text-3xl">Host a night</div>
           <p className="mt-1 text-sm text-muted">
-            Publish with your passkey. The deployment gate key checks fans in. Testnet publishing gas is
-            topped up by the relayer.
+            Publish with your passkey. Your night opens in the city on this browser. Demo gas is covered.
           </p>
 
           {created && config ? (
@@ -301,7 +300,7 @@ export function Organise({ config }: { config: AppConfig | undefined }) {
               </Button>
               <span className="mono text-[11px] text-muted">
                 ≈ {config ? `${formatEther(createEventGas(draft) * 100_000_000_000n)} MON` : "…"} gas
-                {config?.drip.enabled ? " · testnet drip covers it" : ""}
+                {config?.drip.enabled ? " · covered" : ""}
               </span>
             </div>
             {touched && issues.length > 0 ? (
@@ -361,7 +360,7 @@ function Published({
       <div className="flex items-start justify-between gap-3">
         <div>
           <Kicker className="!text-green">Published</Kicker>
-          <div className="display mt-1 text-2xl">{event?.name ?? created.name} is on Monad.</div>
+          <div className="display mt-1 text-2xl">{event?.name ?? created.name} is live.</div>
           <div className="mono mt-1 text-[11px] text-muted">
             {event
               ? `${formatDate(event.startsAt)} · ${event.capacity} seats · `
@@ -385,7 +384,7 @@ function Published({
         </button>
       </div>
       <p className="mt-2 text-xs text-muted">
-        Share the room and door links. The live board follows the event.
+        Open the room or run the door from this browser. Live board follows the event.
       </p>
       {warning ? (
         <p className="mt-2 text-xs text-amber" data-testid="organise-warning">

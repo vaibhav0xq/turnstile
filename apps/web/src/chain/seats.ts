@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { turnstileEventAbi } from "@turnstile/contracts/abi";
 import { type Address, zeroAddress } from "viem";
-import { publicClientFor } from "./client.ts";
+import { publicClient as client } from "./client.ts";
 import type { AppConfig, EventInfo } from "./config";
 
 export type SeatStatus = "available" | "sold" | "listed" | "checkedIn";
@@ -24,8 +24,7 @@ export function seatStatus(state: SeatState | undefined): SeatStatus {
   return "sold";
 }
 
-export async function fetchSeatMap(config: AppConfig, event: EventInfo): Promise<SeatMap> {
-  const client = publicClientFor(config);
+export async function fetchSeatMap(event: EventInfo): Promise<SeatMap> {
   const map: SeatMap = new Map();
   await Promise.all(
     event.tiers.map(async (tier) => {
@@ -64,8 +63,8 @@ export function useSeatMap(config: AppConfig | undefined, event: EventInfo | und
   return useQuery({
     queryKey: seatMapQueryKey(event?.address ?? "none"),
     queryFn: () => {
-      if (!config || !event) throw new Error("no event");
-      return fetchSeatMap(config, event);
+      if (!event) throw new Error("no event");
+      return fetchSeatMap(event);
     },
     enabled: Boolean(config && event),
     refetchInterval: live ? 2_500 : false,

@@ -1,16 +1,16 @@
 import { Link } from "react-router";
-import { type AppConfig, explorerAddress } from "../../chain/config";
+import { type AppConfig, monadAddress } from "../../chain/config";
 import { CONTRACTS_URL, DOCS_URL, REPO_URL } from "./copy";
 
 export function Footer({ config }: { config: AppConfig | undefined }) {
-  const explorer = config ? explorerAddress(config, config.factory) : null;
+  const explorer = config ? monadAddress(config.factory) : null;
   return (
     <footer className="site-inner border-t border-line py-10 text-sm text-muted">
       <div className="flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <div className="display text-2xl text-paper">Turnstile</div>
           <div className="mt-1 max-w-sm">
-            Identity-bound tickets on Monad. Built for Monad Metropolis 2026 · Monad testnet.
+            Identity-bound tickets. Built for Monad Metropolis 2026, now a standalone showcase.
           </div>
         </div>
         <ul className="mono flex flex-wrap gap-x-5 gap-y-2 text-[11px] uppercase tracking-[0.16em]">

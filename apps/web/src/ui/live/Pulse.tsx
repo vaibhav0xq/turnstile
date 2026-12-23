@@ -1,31 +1,23 @@
-import { useState } from "react";
 import { Link } from "react-router";
-import { type AppConfig, explorerTx, findEvent } from "../../chain/config";
+import { type AppConfig, explorerTx, findEvent, monadAddress } from "../../chain/config";
 import { formatDate, formatMon, shortAddress } from "../../lib/format";
-import { LIVE_URL, liveEnabled } from "../../live/client";
 import { PULSE_MINUTES, useNow, usePulse } from "../../live/hooks";
 import { big, minuteSeries, num, timeAgo } from "../../live/model";
-import { type HandoverRow, PULSE, type PulseEventRow } from "../../live/queries";
+import type { HandoverRow, PulseEventRow } from "../../live/queries";
 import { Kicker, Spinner, Stat } from "../primitives";
-import { REPO_URL } from "../site/copy";
+import { CONTRACTS_URL } from "../site/copy";
 import { FeedRow, mon } from "./Feed";
-import { LiveChip, LiveFail, LiveOff } from "./LiveChip";
+import { LiveChip, LiveFail } from "./LiveChip";
 import { Throughput } from "./Throughput";
 
-const INDEXER_URL = `${REPO_URL}/tree/main/packages/indexer`;
-
-/**
- * The public pulse: everything the indexer knows about the chain, on one page, from one GraphQL query.
- * Nothing here is read over RPC. The query text is shown at the bottom so anyone can run it themselves.
- */
+/** The public pulse: everything that has happened on the chain, on one page. */
 export function Pulse({ config }: { config: AppConfig | undefined }) {
-  const pulse = usePulse(config?.chainId);
+  const pulse = usePulse();
   const now = useNow();
-  if (!liveEnabled) return <LiveOff what="Pulse" />;
   if (!config || pulse.isPending) {
     return (
       <div className="flex items-center gap-2 text-xs text-muted">
-        <Spinner /> Reading the indexer…
+        <Spinner /> Reading the chain…
       </div>
     );
   }
@@ -34,7 +26,7 @@ export function Pulse({ config }: { config: AppConfig | undefined }) {
   if (!stats) {
     return (
       <div className="text-xs text-muted" data-testid="pulse-empty">
-        The indexer has not seen this chain yet.
+        Nothing has happened yet.
       </div>
     );
   }
@@ -45,7 +37,7 @@ export function Pulse({ config }: { config: AppConfig | undefined }) {
       <section>
         <div className="flex items-center justify-between gap-2">
           <Kicker>Totals</Kicker>
-          <LiveChip chainId={config.chainId} />
+          <LiveChip />
         </div>
         <div className="mt-2 grid grid-cols-3 gap-x-3 gap-y-2 sm:grid-cols-4">
           <Stat label="Nights" value={stats.events} />
@@ -67,7 +59,7 @@ export function Pulse({ config }: { config: AppConfig | undefined }) {
       <section>
         <Kicker>Nights</Kicker>
         {pulse.data.Event.length === 0 ? (
-          <div className="mt-1 text-xs text-muted">No nights indexed yet.</div>
+          <div className="mt-1 text-xs text-muted">No nights yet.</div>
         ) : (
           <ul className="mt-1.5 flex flex-col gap-1.5" data-testid="pulse-nights">
             {pulse.data.Event.map((row) => (
@@ -118,7 +110,7 @@ export function Pulse({ config }: { config: AppConfig | undefined }) {
         </div>
       </div>
 
-      <Source />
+      <Source config={config} />
     </div>
   );
 }
@@ -181,55 +173,24 @@ function HandoverLine({ row, config, now }: { row: HandoverRow; config: AppConfi
   );
 }
 
-/** Where the rows come from, with the query itself, so the page can be reproduced against the endpoint. */
-function Source() {
-  const [copied, setCopied] = useState(false);
+/** Where the rows come from, said plainly: what is seeded, what is the visitor's, and where it ran for real. */
+function Source({ config }: { config: AppConfig }) {
   return (
     <section className="rounded-xl border border-line p-3" data-testid="pulse-source">
-      <Kicker>Powered by Envio HyperIndex</Kicker>
+      <Kicker>Where this comes from</Kicker>
       <p className="mt-1 text-xs text-muted">
-        The indexer follows the contracts on Monad and keeps the rows behind this page, the door boards, seat
-        provenance and passport history. The freshness chip compares its last processed block with the block
-        the relayer sees. The page polls every 8 seconds.
+        Turnstile was built on Monad testnet for Monad Metropolis 2026. This showcase runs the same contracts
+        on a small chain inside your browser. Opening crowd is seeded. Whatever you buy, list or check in is
+        added on top and stays on this device.
       </p>
       <div className="mono mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[11px]">
-        {LIVE_URL ? (
-          <a href={LIVE_URL} className="link" target="_blank" rel="noreferrer">
-            GraphQL endpoint →
-          </a>
-        ) : null}
-        <a href={INDEXER_URL} className="link" target="_blank" rel="noreferrer">
-          Indexer source →
+        <a href={monadAddress(config.factory)} className="link" target="_blank" rel="noreferrer">
+          Factory on Monad testnet →
+        </a>
+        <a href={CONTRACTS_URL} className="link" target="_blank" rel="noreferrer">
+          Contract source →
         </a>
       </div>
-      <details className="group mt-2">
-        <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-xs">
-          <span>The query behind this page</span>
-          <span className="mono text-muted transition-transform group-open:rotate-45" aria-hidden>
-            +
-          </span>
-        </summary>
-        <div className="mt-2 flex items-center gap-2">
-          <button
-            type="button"
-            className="chip mono hover:bg-ink-2"
-            onClick={() => {
-              void navigator.clipboard?.writeText(PULSE.trim()).then(
-                () => setCopied(true),
-                () => setCopied(false),
-              );
-            }}
-          >
-            {copied ? "Copied" : "Copy query"}
-          </button>
-          <span className="text-[11px] text-muted">
-            Variables: chainId (Int) and since (unix seconds). POST it to the endpoint as JSON.
-          </span>
-        </div>
-        <pre className="mono mt-2 max-h-72 overflow-auto rounded-lg bg-ink-2 p-3 text-[10px] leading-relaxed text-paper/80">
-          {PULSE.trim()}
-        </pre>
-      </details>
     </section>
   );
 }

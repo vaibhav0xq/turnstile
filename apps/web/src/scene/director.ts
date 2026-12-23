@@ -184,7 +184,10 @@ const timers: Array<ReturnType<typeof setTimeout>> = [];
 
 export const useDirector = create<DirectorState>()((set, get) => {
   const later = (fn: () => void, ms: number) => timers.push(setTimeout(fn, ms));
+  /** The scene a pending cut or dive is about to swap in; the routes already show it. */
+  let destination: Partial<DirectorState> | null = null;
   const clearTimers = () => {
+    destination = null;
     for (const t of timers.splice(0)) clearTimeout(t);
   };
 
@@ -218,16 +221,20 @@ export const useDirector = create<DirectorState>()((set, get) => {
       return; // already on the way there
     }
     clearTimers();
+    destination = next;
     // The new scene mounts behind the overlay and reports back through `markWarm` (the compile gate); the
     // reveal clock restarts then, once it is actually drawing.
-    const swap = () => ({
-      ...next,
-      cutting: false,
-      warm: false,
-      revealStartedAt: performance.now(),
-      hoveredSeat: null,
-      hoveredBeacon: null,
-    });
+    const swap = () => {
+      destination = null;
+      return {
+        ...next,
+        cutting: false,
+        warm: false,
+        revealStartedAt: performance.now(),
+        hoveredSeat: null,
+        hoveredBeacon: null,
+      };
+    };
     const canDive =
       state.chapter === "city" &&
       next.chapter !== "city" &&
@@ -332,8 +339,11 @@ export const useDirector = create<DirectorState>()((set, get) => {
       }
     },
     goFlat: () => {
+      // A cut still under way must land, not vanish with its timers: the seat map follows the director's event.
+      const landing = destination ?? {};
       clearTimers();
       set({
+        ...landing,
         flat: true,
         ready: true,
         warm: true,

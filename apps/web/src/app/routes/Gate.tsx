@@ -38,8 +38,7 @@ export function Gate({ config, seatMap }: { config: AppConfig | undefined; seatM
           <Stat label="Capacity" value={event.capacity} />
         </div>
         <p className="fade-up-late mt-3 max-w-xs text-xs text-muted">
-          The relayer verifies the signed code and bound door key then submits{" "}
-          <span className="mono">checkIn</span>.
+          Door verifies signed code and bound door key then submits <span className="mono">checkIn</span>.
         </p>
         {!config.gateProtected ? (
           <div
@@ -47,7 +46,7 @@ export function Gate({ config, seatMap }: { config: AppConfig | undefined; seatM
             data-testid="gate-demo"
           >
             <span className="chip mono shrink-0 text-amber">open door · demo</span>
-            <span>This link operates the demo door. Production doors require an operator token.</span>
+            <span>Anyone can work this door. Scan tickets bought in this browser.</span>
           </div>
         ) : null}
       </div>

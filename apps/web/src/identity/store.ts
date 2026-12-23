@@ -58,16 +58,6 @@ export type Busy = "create" | "signin" | "door" | "vault" | null;
 
 // `import.meta.env` exists under Vite only; the store also loads in node tests, where both reads fall through.
 const RP_ID: string = (import.meta.env?.["VITE_RP_ID"] as string | undefined) || window.location.hostname;
-function assertPasskeyOrigin() {
-  const site = import.meta.env?.["VITE_SITE_URL"] as string | undefined;
-  if (
-    (import.meta.env?.PROD && window.location.origin !== "https://turnstile.work") ||
-    window.location.hostname.endsWith(".vercel.app") ||
-    (site && window.location.origin !== new URL(site).origin)
-  ) {
-    throw new Error("Passkeys are only available on the approved Turnstile domain.");
-  }
-}
 const LS_CRED = "turnstile.credentialId";
 const LS_ADDR = "turnstile.address";
 const LS_DEV = "turnstile.dev";
@@ -77,7 +67,7 @@ function eventKey(event: EventRef): string {
 }
 
 export function readDevSeed(): string | null {
-  if (!import.meta.env?.DEV) return null;
+  if (!import.meta.env?.DEV) return localStorage.getItem(LS_DEV);
   const q = new URLSearchParams(window.location.search).get("dev");
   if (q) {
     localStorage.setItem(LS_DEV, q);
@@ -86,7 +76,11 @@ export function readDevSeed(): string | null {
   return localStorage.getItem(LS_DEV);
 }
 
-/** Dev-only identity: a deterministic PRF output run through the real KDF, so it behaves exactly like a passkey. */
+/**
+ * The demo key: a deterministic PRF output run through the real KDF, so everything after the prompt behaves
+ * exactly like a passkey. For development, and for visitors whose browser cannot derive keys from one. It
+ * guards nothing: accounts here only exist on the demo chain in the same browser.
+ */
 function devPrf(seed: string): Uint8Array {
   return hexToBytes(keccak256(stringToBytes(`turnstile-dev-prf:${seed}`)));
 }
@@ -166,6 +160,8 @@ export interface IdentityState {
   /** "Stateless test": forget everything this device knows. The passkey itself stays in the platform. */
   forgetDevice(): void;
   setDevSeed(seed: string | null): void;
+  /** Carry on without a passkey: a random demo key, kept in this browser until "Forget this device". */
+  continueWithDemoKey(): Promise<void>;
   clearError(): void;
 }
 
@@ -227,7 +223,6 @@ export const useIdentity = create<IdentityState>()((set, get) => ({
         return fan;
       }
       const started = performance.now();
-      assertPasskeyOrigin();
       const result = await createIdentity({
         rpId,
         rpName: "Turnstile",
@@ -261,7 +256,6 @@ export const useIdentity = create<IdentityState>()((set, get) => ({
         return fan;
       }
       const started = performance.now();
-      assertPasskeyOrigin();
       const result = await signIn({ rpId });
       const fan = wrap(result.account);
       remember(fan);
@@ -305,7 +299,6 @@ export const useIdentity = create<IdentityState>()((set, get) => ({
       if (devSeed) {
         door = devDoor(devSeed, event, Date.now());
       } else {
-        assertPasskeyOrigin();
         const session = await deriveDoorKey({
           rpId,
           event,
@@ -342,7 +335,6 @@ export const useIdentity = create<IdentityState>()((set, get) => ({
       if (devSeed) {
         vault = await devVault(devSeed);
       } else {
-        assertPasskeyOrigin();
         const session = await openVault({
           rpId,
           ...(fan ? { expectCredentialId: fan.credentialId } : {}),
@@ -381,7 +373,8 @@ export const useIdentity = create<IdentityState>()((set, get) => ({
     get().endSessions();
     localStorage.removeItem(LS_CRED);
     localStorage.removeItem(LS_ADDR);
-    set({ knownCredentialId: null, knownAddress: null });
+    localStorage.removeItem(LS_DEV);
+    set({ knownCredentialId: null, knownAddress: null, devSeed: null });
   },
 
   setDevSeed(seed) {
@@ -389,6 +382,12 @@ export const useIdentity = create<IdentityState>()((set, get) => ({
     if (seed) localStorage.setItem(LS_DEV, seed);
     else localStorage.removeItem(LS_DEV);
     set({ devSeed: seed });
+  },
+
+  async continueWithDemoKey() {
+    get().forgetDevice();
+    get().setDevSeed(crypto.randomUUID());
+    await get().create();
   },
 
   clearError() {

@@ -1,24 +1,22 @@
 import type { AppConfig, EventInfo } from "../../chain/config";
-import { liveEnabled } from "../../live/client";
 import { useNow, useOrganiserBoard } from "../../live/hooks";
 import { big, minuteSeries } from "../../live/model";
 import { Kicker, Spinner, Stat } from "../primitives";
 import { FeedRow, mon } from "./Feed";
-import { LiveChip, LiveFail, LiveOff } from "./LiveChip";
+import { LiveChip, LiveFail } from "./LiveChip";
 import { Throughput } from "./Throughput";
 
 /**
- * The organiser's live board for one night: what the door and the box office are doing right now, from the
- * indexer rather than from seat-map RPC reads. Everything on it is a projection of chain events.
+ * The organiser's live board for one night: what the door and the box office are doing right now. Everything
+ * on it is a projection of contract events.
  */
 export function LiveBoard({ config, event }: { config: AppConfig; event: EventInfo }) {
-  const board = useOrganiserBoard(config.chainId, event.address);
+  const board = useOrganiserBoard(event.address);
   const now = useNow();
-  if (!liveEnabled) return <LiveOff what="Live board" />;
   if (board.isPending) {
     return (
       <div className="flex items-center gap-2 text-xs text-muted">
-        <Spinner /> Reading the indexer…
+        <Spinner /> Reading the door…
       </div>
     );
   }
@@ -27,7 +25,7 @@ export function LiveBoard({ config, event }: { config: AppConfig; event: EventIn
   if (!row) {
     return (
       <div className="text-xs text-muted" data-testid="live-board-empty">
-        The indexer has not seen this event yet. It appears after publishing.
+        Nothing for this event yet. It appears after publishing.
       </div>
     );
   }
@@ -36,7 +34,7 @@ export function LiveBoard({ config, event }: { config: AppConfig; event: EventIn
     <div className="flex flex-col gap-3" data-testid="live-board">
       <div className="flex items-center justify-between gap-2">
         <Kicker>Live board</Kicker>
-        <LiveChip chainId={config.chainId} />
+        <LiveChip />
       </div>
       <div className="grid grid-cols-3 gap-x-3 gap-y-2 sm:grid-cols-4">
         <Stat label="Inside" value={row.checkedIn} tone="green" />
